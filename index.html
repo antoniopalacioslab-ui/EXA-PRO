@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Examen — Evaluación de Proveedores · SGIA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --guinda:#7D2935;--guinda-d:#4E1A22;--guinda-p:#F2DCE0;--guinda-xp:#FAF4F5;
+  --gray:#767171;--gray-lt:#F2F2F2;--gray-bd:#CCCCCC;
+  --green:#1A6B3A;--green-p:#E8F5ED;--red:#8B1A1A;--red-p:#FBE9E9;--amber:#7A4800;--amber-p:#FFF3DC;
+  --white:#FFFFFF;--ink:#2A2A2A;--font:'Segoe UI',Arial,sans-serif;
+  --radius:10px;--shadow:0 2px 16px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--gray-lt);color:var(--ink);min-height:100vh;}
+/* ─── NAV ─── */
+.nav{background:var(--guinda-d);display:flex;align-items:center;padding:0 20px;height:56px;gap:12px;position:sticky;top:0;z-index:100;}
+.nav-logo{color:#fff;font-size:16px;font-weight:700;letter-spacing:.5px;flex:1;}
+.nav-logo span{color:var(--guinda-p);font-size:11px;display:block;font-weight:400;}
+.nav-btn{background:none;border:2px solid rgba(255,255,255,.25);color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-family:var(--font);transition:all .2s;}
+.nav-btn.active,.nav-btn:hover{background:var(--guinda);border-color:var(--guinda);}
+/* ─── VIEWS ─── */
+.view{display:none;max-width:900px;margin:0 auto;padding:24px 16px;}
+.view.active{display:block;}
+/* ─── CARD ─── */
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;margin-bottom:20px;}
+.card-header{background:var(--guinda);border-radius:var(--radius) var(--radius) 0 0;padding:18px 24px;margin:-28px -28px 24px;display:flex;align-items:center;gap:12px;}
+.card-header h2{color:#fff;font-size:17px;flex:1;}
+.card-header .badge{background:rgba(255,255,255,.15);color:#fff;border-radius:20px;padding:4px 12px;font-size:12px;}
+/* ─── FORM ─── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group label{font-size:13px;font-weight:600;color:var(--guinda-d);}
+.form-group input,.form-group select{padding:10px 14px;border:2px solid var(--gray-bd);border-radius:8px;font-size:15px;font-family:var(--font);background:var(--white);transition:border .2s;}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--guinda);}
+.form-group.full{grid-column:1/-1;}
+/* ─── QUESTIONS ─── */
+.q-block{background:var(--guinda-xp);border-left:4px solid var(--guinda);border-radius:0 var(--radius) var(--radius) 0;padding:18px 20px;margin-bottom:16px;}
+.q-num{font-size:11px;font-weight:700;color:var(--guinda);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.q-text{font-size:15px;font-weight:600;color:var(--guinda-d);margin-bottom:14px;line-height:1.5;}
+.q-options{display:flex;flex-direction:column;gap:8px;}
+.q-option{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--white);border-radius:8px;border:2px solid transparent;cursor:pointer;transition:all .15s;font-size:14px;line-height:1.4;}
+.q-option:hover{border-color:var(--guinda);background:var(--guinda-xp);}
+.q-option input[type=radio]{margin-top:2px;accent-color:var(--guinda);flex-shrink:0;}
+.q-option.correct{border-color:var(--green)!important;background:var(--green-p)!important;}
+.q-option.wrong{border-color:var(--red)!important;background:var(--red-p)!important;}
+/* ─── PROGRESS ─── */
+.progress-bar{background:var(--gray-bd);border-radius:100px;height:8px;margin:16px 0;}
+.progress-fill{background:linear-gradient(90deg,var(--guinda),var(--guinda-d));height:100%;border-radius:100px;transition:width .4s;}
+.progress-lbl{font-size:13px;color:var(--gray);margin-bottom:4px;}
+/* ─── SIGNATURE ─── */
+.sig-wrapper{border:2px dashed var(--gray-bd);border-radius:var(--radius);background:#fafafa;position:relative;overflow:hidden;}
+.sig-wrapper canvas{display:block;touch-action:none;width:100%;cursor:crosshair;}
+.sig-toolbar{display:flex;gap:8px;padding:8px;background:var(--gray-lt);border-top:1px solid var(--gray-bd);}
+.sig-toolbar button{padding:6px 14px;border:1px solid var(--gray-bd);border-radius:6px;background:var(--white);cursor:pointer;font-size:13px;font-family:var(--font);}
+.sig-toolbar button.primary{background:var(--guinda);color:#fff;border-color:var(--guinda);}
+/* ─── BUTTONS ─── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:600;font-family:var(--font);cursor:pointer;border:none;transition:all .2s;}
+.btn-primary{background:var(--guinda);color:#fff;}
+.btn-primary:hover{background:var(--guinda-d);}
+.btn-outline{background:transparent;color:var(--guinda);border:2px solid var(--guinda);}
+.btn-outline:hover{background:var(--guinda-p);}
+.btn-green{background:var(--green);color:#fff;}
+.btn-green:hover{filter:brightness(1.1);}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;justify-content:flex-end;}
+/* ─── RESULT ─── */
+.score-circle{width:120px;height:120px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 20px;border:6px solid;}
+.score-circle.pass{border-color:var(--green);background:var(--green-p);color:var(--green);}
+.score-circle.fail{border-color:var(--red);background:var(--red-p);color:var(--red);}
+.score-circle .score-num{font-size:36px;font-weight:800;}
+.score-circle .score-lbl{font-size:12px;font-weight:600;}
+/* ─── DASHBOARD ─── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+@media(max-width:600px){.stats-grid{grid-template-columns:1fr 1fr;}}
+.stat-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;text-align:center;border-top:4px solid;}
+.stat-card.s1{border-color:var(--guinda);}
+.stat-card.s2{border-color:var(--green);}
+.stat-card.s3{border-color:var(--red);}
+.stat-card.s4{border-color:var(--amber);}
+.stat-card .sv{font-size:36px;font-weight:800;color:var(--guinda-d);}
+.stat-card.s2 .sv{color:var(--green);}
+.stat-card.s3 .sv{color:var(--red);}
+.stat-card.s4 .sv{color:var(--amber);}
+.stat-card .sl{font-size:12px;color:var(--gray);margin-top:4px;}
+/* ─── TABLE ─── */
+.data-table{width:100%;border-collapse:collapse;font-size:14px;}
+.data-table th{background:var(--guinda);color:#fff;padding:10px 14px;text-align:left;font-size:13px;}
+.data-table td{padding:10px 14px;border-bottom:1px solid var(--gray-bd);}
+.data-table tr:hover td{background:var(--guinda-xp);}
+.data-table tr:nth-child(even) td{background:var(--gray-lt);}
+.data-table tr:nth-child(even):hover td{background:var(--guinda-xp);}
+.chip{display:inline-block;padding:3px 10px;border-radius:100px;font-size:12px;font-weight:600;}
+.chip.pass{background:var(--green-p);color:var(--green);}
+.chip.fail{background:var(--red-p);color:var(--red);}
+.chip.mid{background:var(--amber-p);color:var(--amber);}
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--guinda-d);color:#fff;padding:14px 20px;border-radius:10px;box-shadow:var(--shadow);font-size:14px;z-index:1000;transform:translateY(80px);opacity:0;transition:all .3s;}
+.toast.show{transform:none;opacity:1;}
+/* ─── SEARCH ─── */
+.search-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.search-row input,.search-row select{padding:10px 14px;border:2px solid var(--gray-bd);border-radius:8px;font-size:14px;font-family:var(--font);flex:1;}
+.search-row input:focus,.search-row select:focus{outline:none;border-color:var(--guinda);}
+/* ─── FOOTER MSG ─── */
+.info-msg{background:var(--guinda-xp);border:1px solid var(--guinda-p);border-radius:8px;padding:14px 18px;font-size:14px;color:var(--guinda-d);margin-bottom:16px;}
+.info-msg strong{display:block;margin-bottom:4px;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-logo">SGIA · AC La Laja<span>Examen de Certificación — Evaluación de Proveedores</span></div>
+  <button class="nav-btn active" id="navExam" onclick="showView('exam')">📝 Examen</button>
+  <button class="nav-btn" id="navDash" onclick="showView('dash')">📊 Dashboard</button>
+</div>
+
+<!-- ══════════════════ EXAM VIEW ══════════════════ -->
+<div class="view active" id="viewExam">
+
+  <!-- REGISTRO -->
+  <div class="card" id="sectionReg">
+    <div class="card-header">
+      <h2>Registro del Participante</h2>
+      <span class="badge">FIC-CAP-EVAL-PROV-2026</span>
+    </div>
+    <div class="info-msg">
+      <strong>📋 Instrucciones</strong>
+      Completa tus datos antes de iniciar. Al finalizar el examen podrás firmar y generar tu constancia en PDF. Todos los datos quedan registrados en el sistema.
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Nombre completo *</label>
+        <input type="text" id="inpNombre" placeholder="Apellidos, Nombre">
+      </div>
+      <div class="form-group">
+        <label>Departamento / Área *</label>
+        <select id="inpDept">
+          <option value="">— Seleccionar —</option>
+          <option>Compras — Materia Prima</option>
+          <option>Ventas / Exportación</option>
+          <option>Laboratorio / Control de Calidad</option>
+          <option>Producción / Beneficiado</option>
+          <option>Administración</option>
+          <option>Mantenimiento</option>
+          <option>Dirección / Gerencia General</option>
+          <option>Responsable SGIA / Inocuidad</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Requisito de inocuidad aplicable *</label>
+        <select id="inpInocuidad">
+          <option value="">— Seleccionar —</option>
+          <option>ISO 22000:2018 — Cl. 7.4 Comunicación</option>
+          <option>ISO 22000:2018 — Cl. 8.4 Proveedores externos</option>
+          <option>FSSC 22000 v6</option>
+          <option>HACCP — Control de Proveedores</option>
+          <option>NOM-251-SSA1-2009</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Correo electrónico *</label>
+        <input type="email" id="inpEmail" placeholder="usuario@aclalaja.com">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startExam()">Iniciar examen →</button>
+    </div>
+  </div>
+
+  <!-- EXAMEN -->
+  <div class="card" id="sectionExam" style="display:none;">
+    <div class="card-header">
+      <h2 id="examTitle">Examen — Evaluación de Proveedores</h2>
+      <span class="badge" id="examProgress">1 / 20</span>
+    </div>
+    <div class="progress-lbl" id="progressLbl"></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:5%"></div></div>
+    <div id="questionContainer"></div>
+    <div class="btn-row">
+      <button class="btn btn-outline" id="btnPrev" onclick="navigate(-1)" style="display:none;">← Anterior</button>
+      <button class="btn btn-primary" id="btnNext" onclick="navigate(1)">Siguiente →</button>
+      <button class="btn btn-green" id="btnSubmit" onclick="submitExam()" style="display:none;">Enviar examen ✓</button>
+    </div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="card" id="sectionResult" style="display:none;">
+    <div class="card-header"><h2>Resultado de la Evaluación</h2></div>
+    <div id="resultContent"></div>
+
+    <!-- FIRMA -->
+    <div style="margin-top:24px;">
+      <h3 style="color:var(--guinda-d);margin-bottom:12px;font-size:15px;">✍️ Firma del Participante</h3>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:10px;">Firma en el recuadro (mouse, stylus o dedo en móvil) para validar tu constancia.</p>
+      <div class="sig-wrapper">
+        <canvas id="sigCanvas" height="180"></canvas>
+        <div class="sig-toolbar">
+          <button onclick="clearSig()">🗑 Limpiar</button>
+          <button onclick="undoSig()">↩ Deshacer</button>
+          <button class="primary" onclick="generatePDF()">📄 Generar PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /viewExam -->
+
+<!-- ══════════════════ DASHBOARD VIEW ══════════════════ -->
+<div class="view" id="viewDash">
+  <div class="card">
+    <div class="card-header">
+      <h2>Dashboard — Participantes Evaluados</h2>
+      <span class="badge" id="dashCount">0 registros</span>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="🔍 Buscar nombre, departamento o correo..." oninput="renderDash()">
+      <select id="filterResult" onchange="renderDash()">
+        <option value="">Todos los resultados</option>
+        <option value="Aprobado">Aprobados</option>
+        <option value="Reprobado">Reprobados</option>
+      </select>
+      <button class="btn btn-outline" onclick="exportCSV()">⬇ Exportar CSV</button>
+      <button class="btn btn-outline" style="color:var(--red);border-color:var(--red);" onclick="clearAll()">🗑 Limpiar todo</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="dashTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nombre</th>
+            <th>Departamento</th>
+            <th>Inocuidad</th>
+            <th>Correo</th>
+            <th>Calificación</th>
+            <th>Resultado</th>
+            <th>Fecha</th>
+            <th>PDF</th>
+          </tr>
+        </thead>
+        <tbody id="dashBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  BANCO DE PREGUNTAS (20 preguntas)
+// ═══════════════════════════════════════════════════════════════
+const QUESTIONS = [
+  {
+    q: "¿Cuál es el puntaje mínimo para que un proveedor sea clasificado como 'Aprobado' en la Evaluación 360°?",
+    opts: ["≥ 7.0", "≥ 8.0", "≥ 9.0", "= 10"],
+    ans: 2,
+    exp: "La clave de interpretación establece que solo un puntaje ≥ 9.0 clasifica al proveedor como Aprobado. De 8.0 a 8.9 queda 'A prueba'."
+  },
+  {
+    q: "Según el procedimiento PC 01 POE 25, ¿quién solicita la materia prima Café Cereza en el beneficio AC La Laja?",
+    opts: ["Ventas / Exportación", "Producción / Beneficiado", "Administración", "Laboratorio"],
+    ans: 1,
+    exp: "En la matriz de responsabilidades, la solicitud de café cereza (y demás MP) corresponde a Producción / Beneficiado."
+  },
+  {
+    q: "¿Qué departamento es responsable de revisar los materiales de envasado (Big Bag, sacos de yute, bolsa Ecotac) a la entrada del beneficio?",
+    opts: ["Producción / Beneficiado", "Compras / Ventas", "Calidad / Almacén", "Administración"],
+    ans: 2,
+    exp: "Calidad / Almacén es el responsable de revisar los materiales de envasado en recepción, verificando criterios físicos y documentales."
+  },
+  {
+    q: "En el Análisis de Riesgo RG 08 POE 25, ¿cuál es el factor con mayor peso ponderado?",
+    opts: ["Estabilidad financiera (10%)", "Trazabilidad (10%)", "Seguridad alimentaria (20%)", "Desempeño en entregas (5%)"],
+    ans: 2,
+    exp: "Seguridad alimentaria tiene un peso del 20%, compartido con Cumplimiento normativo y Capacidad de inocuidad. Es el más crítico para la cadena de inocuidad."
+  },
+  {
+    q: "¿Cuál es el peso ponderado del factor 'Dependencia / concentración de suministro' en el análisis de riesgo?",
+    opts: ["5%", "10%", "15%", "20%"],
+    ans: 2,
+    exp: "La dependencia de suministro tiene un peso del 15%, ya que un proveedor único sin alternativa disponible representa un riesgo operacional significativo."
+  },
+  {
+    q: "Un proveedor obtiene un puntaje global de 7.4 en la Evaluación 360°. ¿Cuál es la decisión correcta?",
+    opts: ["Proveedor aprobado", "A prueba un período más", "Proveedor inhabilitado", "Reprobado — dar de baja inmediata"],
+    ans: 2,
+    exp: "El rango 7.0–7.9 corresponde a 'Inhabilitado'. Se debe suspender nuevas órdenes y exigir un plan de acción en 15 días hábiles."
+  },
+  {
+    q: "¿Quién adquiere los servicios de empresas de calibración en AC La Laja?",
+    opts: ["Calidad / Metrología", "Mantenimiento", "Administración", "Compras MP"],
+    ans: 2,
+    exp: "Administración es responsable de contratar los servicios de calibración, aunque la solicitud proviene de Mantenimiento / Calidad."
+  },
+  {
+    q: "¿Cuál es el requisito de acreditación indispensable para las empresas de calibración externas?",
+    opts: ["Registro COFEPRIS", "Acreditación NMX-EC-17025 con trazabilidad al SI", "Licencia SENASICA vigente", "Certificación BRC"],
+    ans: 1,
+    exp: "La norma NMX-EC-17025 establece los requisitos para laboratorios de ensayo y calibración. La trazabilidad al Sistema Internacional (SI) es indispensable para la validez metrológica."
+  },
+  {
+    q: "Según el procedimiento, ¿con qué frecuencia mínima se deben realizar las evaluaciones periódicas de desempeño a los proveedores?",
+    opts: ["Cada 6 meses", "Una vez por ciclo productivo (cosecha) / año", "Cada 2 años", "Solo cuando haya incidentes"],
+    ans: 1,
+    exp: "El procedimiento establece que la evaluación periódica se realiza al menos una vez por ciclo productivo (cosecha), preferentemente en noviembre."
+  },
+  {
+    q: "¿Qué documento se utiliza para registrar la evaluación periódica de desempeño de un proveedor?",
+    opts: ["RG 07 POE 25", "RG 08 POE 25", "RG 06 POE 25", "PC 01 POE 25"],
+    ans: 2,
+    exp: "RG 06 POE 25 es la Evaluación 360° de Proveedores. RG 07 es el listado, RG 08 es el análisis de riesgo y PC 01 es el procedimiento."
+  },
+  {
+    q: "Las tarrimas (pallets) utilizadas en AC La Laja deben cumplir con:",
+    opts: [
+      "Madera sin tratamiento, peso máximo 500 kg",
+      "Tratamiento térmico NIMF-15 con sello IPPC, sin clavos expuestos",
+      "Certificado BRC y fumigación mensual",
+      "Solo requieren inspección visual sin certificado"
+    ],
+    ans: 1,
+    exp: "NIMF-15 (Norma Internacional de Medidas Fitosanitarias) con sello IPPC es el estándar internacional para madera de embalaje, previniendo el movimiento de plagas."
+  },
+  {
+    q: "¿En cuántos días hábiles debe el SGIA enviar la retroalimentación formal a un proveedor tras su evaluación periódica?",
+    opts: ["5 días", "10 días", "15 días", "30 días"],
+    ans: 2,
+    exp: "El procedimiento establece que los resultados se comunican formalmente al proveedor dentro de los 15 días hábiles posteriores a la evaluación."
+  },
+  {
+    q: "¿Cuántas dimensiones comprende la Evaluación 360° de Proveedores (RG 06 POE 25)?",
+    opts: ["4 dimensiones", "5 dimensiones", "6 dimensiones", "8 dimensiones"],
+    ans: 2,
+    exp: "La Evaluación 360° evalúa 6 dimensiones: Seguridad Alimentaria, Calidad y Especificaciones, Cumplimiento Normativo, Gestión Administrativa, Logística y Entrega, y Personal y Conducta."
+  },
+  {
+    q: "¿Qué acción debe tomar el Responsable de Inocuidad si detecta un riesgo inminente para la inocuidad por parte de un proveedor?",
+    opts: [
+      "Esperar a la próxima evaluación anual",
+      "Emitir un correo de advertencia",
+      "Suspender temporalmente al proveedor con efecto inmediato y notificar a Dirección",
+      "Solicitar una reunión formal con el proveedor en 30 días"
+    ],
+    ans: 2,
+    exp: "El Responsable de Inocuidad / SGIA tiene autoridad para suspender temporalmente a cualquier proveedor ante evidencia de riesgo, con efecto inmediato y notificación posterior a Dirección."
+  },
+  {
+    q: "¿Cuál es el criterio mínimo de inocuidad para la recepción de Café Seco (pergamino)?",
+    opts: [
+      "Solo inspección visual del empaque",
+      "Humedad ≤ 12%, análisis físico de defectos y taza de catación",
+      "Únicamente certificado de origen",
+      "Color y olor sin defectos visibles"
+    ],
+    ans: 1,
+    exp: "El café seco requiere verificación de humedad ≤ 12%, análisis físico de defectos primarios y secundarios, y taza de catación para garantizar la calidad del lote."
+  },
+  {
+    q: "En las Buenas Prácticas Documentales (BPD), ¿cómo se corrige un error en un registro físico?",
+    opts: [
+      "Usar corrector líquido y escribir encima",
+      "Borrar con goma y reescribir",
+      "Encerrar el error entre paréntesis, tacharlo con una X y firmar",
+      "Reemplazar la hoja completa"
+    ],
+    ans: 2,
+    exp: "Las BPD prohíben el uso de corrector. Los errores se encierran entre paréntesis y se tachan con una X, manteniendo legible el dato incorrecto para auditoría."
+  },
+  {
+    q: "¿Cuánto tiempo deben conservarse los registros de evaluación de proveedores según el SGIA?",
+    opts: ["1 año", "2 años", "3 años", "5 años"],
+    ans: 2,
+    exp: "El SGIA establece una retención mínima de 3 años para todos los registros de evaluación de proveedores, antes de su disposición final."
+  },
+  {
+    q: "¿Cuál es la función principal del Listado de Proveedores Aprobados (RG 07 POE 25)?",
+    opts: [
+      "Registrar únicamente los precios de compra",
+      "Mantener evidencia documental auditable de los proveedores habilitados para operar",
+      "Controlar el inventario de materias primas",
+      "Registrar las quejas de clientes sobre proveedores"
+    ],
+    ans: 1,
+    exp: "El listado es evidencia documental sujeta a auditorías. Debe estar actualizado y disponible en todo momento en la carpeta SGIA I.A 8.4."
+  },
+  {
+    q: "¿Qué acreditación debe verificarse en los laboratorios de análisis externos contratados por AC La Laja?",
+    opts: [
+      "ISO 9001:2015",
+      "Acreditación ante EMA/ILAC con participación en pruebas de aptitud",
+      "Solo registro ante COFEPRIS",
+      "Certificación FSSC 22000"
+    ],
+    ans: 1,
+    exp: "Los laboratorios deben contar con acreditación ante EMA (México) o ILAC (internacional), que garantiza la competencia técnica y trazabilidad de sus métodos analíticos."
+  },
+  {
+    q: "Un proveedor de control de plagas solicita acceso a las instalaciones del beneficio. ¿Qué requisito es indispensable antes de autorizarlo?",
+    opts: [
+      "Solo presentar la factura del servicio",
+      "Licencia SENASICA vigente, fichas de seguridad de productos y planos de trampa",
+      "Únicamente una carta de compromiso",
+      "Registro fiscal actualizado y uniforme de la empresa"
+    ],
+    ans: 1,
+    exp: "Para servicios de control de plagas se requiere: Licencia SENASICA vigente, fichas de seguridad de todos los productos aplicados, plano de trampas y certificado de tratamiento firmado."
+  },
+];
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let currentQ = 0, answers = new Array(QUESTIONS.length).fill(null);
+let participantData = {}, sigStrokes = [], sigDrawing = false, sigCtx = null;
+const PASS_SCORE = 70;
+
+function getRecords(){ try{ return JSON.parse(localStorage.getItem('sgia_eval_prov')||'[]'); }catch(e){ return []; } }
+function saveRecords(r){ localStorage.setItem('sgia_eval_prov', JSON.stringify(r)); }
+
+// ═══════════════════════════════════════════════════════════════
+//  VIEWS
+// ═══════════════════════════════════════════════════════════════
+function showView(v){
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('view'+v[0].toUpperCase()+v.slice(1)).classList.add('active');
+  document.getElementById('nav'+v[0].toUpperCase()+v.slice(1)).classList.add('active');
+  if(v==='dash') renderDash();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  EXAM
+// ═══════════════════════════════════════════════════════════════
+function startExam(){
+  const n=document.getElementById('inpNombre').value.trim();
+  const d=document.getElementById('inpDept').value;
+  const i=document.getElementById('inpInocuidad').value;
+  const e=document.getElementById('inpEmail').value.trim();
+  if(!n||!d||!i||!e){ showToast('⚠ Completa todos los campos'); return; }
+  if(!/^\S+@\S+\.\S+$/.test(e)){ showToast('⚠ Correo inválido'); return; }
+  participantData={nombre:n,dept:d,inocuidad:i,email:e,date:new Date().toLocaleString('es-MX')};
+  answers=new Array(QUESTIONS.length).fill(null);
+  currentQ=0;
+  document.getElementById('sectionReg').style.display='none';
+  document.getElementById('sectionExam').style.display='block';
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q=QUESTIONS[currentQ];
+  const pct=Math.round(((currentQ+1)/QUESTIONS.length)*100);
+  document.getElementById('examProgress').textContent=`${currentQ+1} / ${QUESTIONS.length}`;
+  document.getElementById('progressLbl').textContent=`Pregunta ${currentQ+1} de ${QUESTIONS.length} · ${pct}% completado`;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('examTitle').textContent=`Examen — Evaluación de Proveedores`;
+
+  let html=`<div class="q-block">
+    <div class="q-num">Pregunta ${currentQ+1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="q-options">`;
+  q.opts.forEach((opt,i)=>{
+    const checked=answers[currentQ]===i?'checked':'';
+    html+=`<label class="q-option">
+      <input type="radio" name="q" value="${i}" ${checked} onchange="selectAnswer(${i})">
+      <span>${opt}</span>
+    </label>`;
+  });
+  html+=`</div></div>`;
+  document.getElementById('questionContainer').innerHTML=html;
+
+  document.getElementById('btnPrev').style.display=currentQ>0?'inline-flex':'none';
+  document.getElementById('btnNext').style.display=currentQ<QUESTIONS.length-1?'inline-flex':'none';
+  document.getElementById('btnSubmit').style.display=currentQ===QUESTIONS.length-1?'inline-flex':'none';
+}
+
+function selectAnswer(i){ answers[currentQ]=i; }
+
+function navigate(dir){
+  if(answers[currentQ]===null && dir>0){ showToast('⚠ Selecciona una respuesta'); return; }
+  currentQ+=dir;
+  renderQuestion();
+}
+
+function submitExam(){
+  if(answers[currentQ]===null){ showToast('⚠ Selecciona una respuesta'); return; }
+  const missing=answers.findIndex(a=>a===null);
+  if(missing>=0){ currentQ=missing; renderQuestion(); showToast(`⚠ Pregunta ${missing+1} sin responder`); return; }
+
+  let correct=0;
+  answers.forEach((a,i)=>{ if(a===QUESTIONS[i].ans) correct++; });
+  const score=Math.round((correct/QUESTIONS.length)*100);
+  const passed=score>=PASS_SCORE;
+
+  participantData.score=score;
+  participantData.correct=correct;
+  participantData.total=QUESTIONS.length;
+  participantData.passed=passed;
+
+  // Save to localStorage
+  const recs=getRecords();
+  const rec={...participantData, id:Date.now(), answers:[...answers]};
+  recs.push(rec);
+  saveRecords(recs);
+
+  document.getElementById('sectionExam').style.display='none';
+  document.getElementById('sectionResult').style.display='block';
+  renderResult(score, correct, passed);
+  initSig();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderResult(score, correct, passed){
+  const details = QUESTIONS.map((q,i)=>{
+    const ok=answers[i]===q.ans;
+    return `<div class="q-block" style="border-color:${ok?'var(--green)':'var(--red)'};">
+      <div class="q-num">Pregunta ${i+1} ${ok?'✔ Correcta':'✖ Incorrecta'}</div>
+      <div class="q-text">${q.q}</div>
+      <p style="margin-top:8px;font-size:14px;"><strong>Tu respuesta:</strong> ${q.opts[answers[i]]}</p>
+      ${!ok?`<p style="font-size:14px;"><strong>Respuesta correcta:</strong> ${q.opts[q.ans]}</p>`:''}
+      <p style="margin-top:6px;font-size:13px;color:var(--gray);font-style:italic;">${q.exp}</p>
+    </div>`;
+  }).join('');
+
+  document.getElementById('resultContent').innerHTML=`
+    <div class="score-circle ${passed?'pass':'fail'}">
+      <span class="score-num">${score}</span>
+      <span class="score-lbl">${passed?'APROBADO':'REPROBADO'}</span>
+    </div>
+    <p style="text-align:center;font-size:15px;color:var(--gray);margin-bottom:24px;">
+      <strong>${participantData.nombre}</strong> · ${correct} de ${QUESTIONS.length} correctas · ${new Date().toLocaleDateString('es-MX')}
+    </p>
+    <h3 style="color:var(--guinda-d);margin-bottom:16px;">Revisión detallada</h3>
+    ${details}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SIGNATURE PAD
+// ═══════════════════════════════════════════════════════════════
+function initSig(){
+  const canvas=document.getElementById('sigCanvas');
+  canvas.width=canvas.offsetWidth||700;
+  sigCtx=canvas.getContext('2d');
+  sigCtx.strokeStyle='#2A2A2A';
+  sigCtx.lineWidth=2.5;
+  sigCtx.lineCap='round';
+  sigCtx.lineJoin='round';
+  sigStrokes=[];
+
+  const pos=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    const scaleX=canvas.width/r.width;
+    const scaleY=canvas.height/r.height;
+    if(e.touches) return {x:(e.touches[0].clientX-r.left)*scaleX, y:(e.touches[0].clientY-r.top)*scaleY};
+    return {x:(e.clientX-r.left)*scaleX, y:(e.clientY-r.top)*scaleY};
+  };
+
+  canvas.addEventListener('mousedown', e=>{ sigDrawing=true; const p=pos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x,p.y); sigStrokes.push([{...p}]); });
+  canvas.addEventListener('mousemove', e=>{ if(!sigDrawing) return; const p=pos(e); sigCtx.lineTo(p.x,p.y); sigCtx.stroke(); sigStrokes[sigStrokes.length-1].push({...p}); });
+  canvas.addEventListener('mouseup', ()=>sigDrawing=false);
+  canvas.addEventListener('mouseleave', ()=>sigDrawing=false);
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); sigDrawing=true; const p=pos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x,p.y); sigStrokes.push([{...p}]); },{passive:false});
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); if(!sigDrawing) return; const p=pos(e); sigCtx.lineTo(p.x,p.y); sigCtx.stroke(); sigStrokes[sigStrokes.length-1].push({...p}); },{passive:false});
+  canvas.addEventListener('touchend', ()=>sigDrawing=false);
+}
+
+function clearSig(){ if(!sigCtx) return; const c=document.getElementById('sigCanvas'); sigCtx.clearRect(0,0,c.width,c.height); sigStrokes=[]; }
+function undoSig(){
+  if(!sigCtx||!sigStrokes.length) return;
+  sigStrokes.pop();
+  const c=document.getElementById('sigCanvas');
+  sigCtx.clearRect(0,0,c.width,c.height);
+  sigStrokes.forEach(stroke=>{
+    if(!stroke.length) return;
+    sigCtx.beginPath(); sigCtx.moveTo(stroke[0].x,stroke[0].y);
+    stroke.forEach(p=>{ sigCtx.lineTo(p.x,p.y); sigCtx.stroke(); });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PDF GENERATION
+// ═══════════════════════════════════════════════════════════════
+function generatePDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'letter', orientation:'portrait' });
+  const W=215.9, H=279.4, M=18;
+  const GD='4E1A22', GM='7D2935', GP='F2DCE0', GY='767171';
+
+  // Header bar
+  doc.setFillColor(78,26,34);
+  doc.rect(0,0,W,22,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(13); doc.setFont('helvetica','bold');
+  doc.text('SGIA · AC La Laja — Constancia de Evaluación', M, 13);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text('FIC-CAP-EVAL-PROV-2026  |  PC 01 POE 25  |  REV.03  VER. 1.0', W-M, 13, {align:'right'});
+
+  // Title
+  doc.setTextColor(78,26,34);
+  doc.setFontSize(18); doc.setFont('helvetica','bold');
+  doc.text('CONSTANCIA DE CAPACITACIÓN', W/2, 36, {align:'center'});
+  doc.setFontSize(12); doc.setFont('helvetica','normal');
+  doc.setTextColor(118,113,113);
+  doc.text('Selección, Evaluación y Gestión de Proveedores bajo el SGIA', W/2, 43, {align:'center'});
+
+  // Gold line
+  doc.setDrawColor(201,146,42); doc.setLineWidth(0.8);
+  doc.line(M, 47, W-M, 47);
+
+  // Data block
+  let y = 56;
+  const rows = [
+    ['Nombre completo:', participantData.nombre],
+    ['Departamento / Área:', participantData.dept],
+    ['Requisito de inocuidad:', participantData.inocuidad],
+    ['Correo electrónico:', participantData.email],
+    ['Fecha de evaluación:', participantData.date],
+  ];
+  doc.setFontSize(10);
+  rows.forEach(([lbl, val])=>{
+    doc.setFont('helvetica','bold'); doc.setTextColor(78,26,34);
+    doc.text(lbl, M, y);
+    doc.setFont('helvetica','normal'); doc.setTextColor(42,42,42);
+    doc.text(val||'—', M+52, y);
+    y+=8;
+  });
+
+  // Score box
+  y+=4;
+  const passed=participantData.passed;
+  const boxColor = passed ? [26,107,58] : [139,26,26];
+  const lightColor = passed ? [232,245,237] : [251,233,233];
+  doc.setFillColor(...lightColor);
+  doc.setDrawColor(...boxColor);
+  doc.setLineWidth(0.8);
+  doc.roundedRect(M, y, W-M*2, 28, 4, 4, 'FD');
+  doc.setFillColor(...boxColor);
+  doc.roundedRect(M, y, 40, 28, 4, 0, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(24); doc.setFont('helvetica','bold');
+  doc.text(`${participantData.score}`, M+20, y+17, {align:'center'});
+  doc.setFontSize(9);
+  doc.text('/ 100', M+20, y+23, {align:'center'});
+  doc.setTextColor(...boxColor);
+  doc.setFontSize(14); doc.setFont('helvetica','bold');
+  doc.text(passed?'APROBADO':'REPROBADO', M+50, y+13);
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text(`${participantData.correct} de ${participantData.total} preguntas correctas · Mínimo aprobatorio: ${PASS_SCORE}/100`, M+50, y+21);
+
+  y+=36;
+
+  // Answers summary table
+  doc.setTextColor(42,42,42);
+  doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(78,26,34);
+  doc.text('Detalle de respuestas:', M, y);
+  y+=6;
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  const cols=[10,M+4,115,30];
+  // Header
+  doc.setFillColor(78,26,34); doc.rect(M, y, W-M*2, 7,'F');
+  doc.setTextColor(255,255,255);
+  ['#','Pregunta','Tu respuesta','Resultado'].forEach((h,i)=>{
+    doc.text(h, M+cols[i], y+5);
+  });
+  y+=7;
+  QUESTIONS.forEach((q,i)=>{
+    const ok=participantData.answers[i]===q.ans;
+    if(i%2===0){ doc.setFillColor(250,244,245); doc.rect(M,y,W-M*2,7,'F'); }
+    doc.setTextColor(42,42,42); doc.setFont('helvetica','normal');
+    doc.text(`${i+1}`, M+cols[0], y+5);
+    doc.text(q.q.substring(0,55)+(q.q.length>55?'...':''), M+cols[1], y+5);
+    doc.text((q.opts[participantData.answers[i]]||'').substring(0,30), M+cols[2], y+5);
+    doc.setTextColor(...(ok?[26,107,58]:[139,26,26]));
+    doc.setFont('helvetica','bold');
+    doc.text(ok?'✓ Correcta':'✗ Incorrecta', M+cols[3], y+5);
+    y+=7;
+    if(y>240){ doc.addPage(); y=20; }
+  });
+
+  y+=10;
+
+  // Signature
+  const canvas=document.getElementById('sigCanvas');
+  if(sigStrokes.length>0 && y<250){
+    try{
+      const sigData=canvas.toDataURL('image/png');
+      doc.setDrawColor(204,204,204); doc.setLineWidth(0.4);
+      doc.rect(M, y, 80, 25);
+      doc.addImage(sigData,'PNG', M+2, y+1, 76, 23);
+      doc.setTextColor(118,113,113); doc.setFontSize(8); doc.setFont('helvetica','normal');
+      doc.text('Firma del participante', M, y+29);
+    } catch(e){}
+    doc.setTextColor(GD.split('').reduce(()=>0,0));
+  }
+
+  // Footer
+  doc.setFillColor(242,220,224);
+  doc.rect(0,H-12,W,12,'F');
+  doc.setTextColor(118,113,113); doc.setFontSize(8); doc.setFont('helvetica','italic');
+  doc.text('Documento controlado por medios electrónicos y físicos del SGIA', M, H-5);
+  doc.text('Pág. 1', W-M, H-5, {align:'right'});
+
+  doc.save(`Constancia_${participantData.nombre.replace(/\s+/g,'_')}.pdf`);
+  showToast('✅ PDF generado y descargado');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDash(){
+  const recs=getRecords();
+  const search=(document.getElementById('searchInput').value||'').toLowerCase();
+  const filter=document.getElementById('filterResult').value;
+
+  const filtered=recs.filter(r=>{
+    const txt=(r.nombre+r.dept+r.email).toLowerCase();
+    const res=r.passed?'Aprobado':'Reprobado';
+    return txt.includes(search) && (!filter || res===filter);
+  });
+
+  document.getElementById('dashCount').textContent=`${filtered.length} de ${recs.length} registros`;
+
+  // Stats
+  const total=recs.length;
+  const passed=recs.filter(r=>r.passed).length;
+  const avg=total?Math.round(recs.reduce((s,r)=>s+(r.score||0),0)/total):0;
+  const depts=new Set(recs.map(r=>r.dept)).size;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card s1"><div class="sv">${total}</div><div class="sl">Total evaluados</div></div>
+    <div class="stat-card s2"><div class="sv">${passed}</div><div class="sl">Aprobados</div></div>
+    <div class="stat-card s3"><div class="sv">${total-passed}</div><div class="sl">Reprobados</div></div>
+    <div class="stat-card s4"><div class="sv">${avg}</div><div class="sl">Promedio general</div></div>`;
+
+  // Table
+  if(!filtered.length){
+    document.getElementById('dashBody').innerHTML='<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--gray);">Sin registros</td></tr>';
+    return;
+  }
+  document.getElementById('dashBody').innerHTML=filtered.map((r,i)=>{
+    const chip=r.passed
+      ? '<span class="chip pass">Aprobado</span>'
+      : (r.score>=PASS_SCORE*0.6 ? '<span class="chip mid">Reprobado</span>' : '<span class="chip fail">Reprobado</span>');
+    return `<tr>
+      <td>${i+1}</td>
+      <td><strong>${r.nombre}</strong></td>
+      <td>${r.dept}</td>
+      <td style="font-size:12px;">${r.inocuidad}</td>
+      <td>${r.email}</td>
+      <td><strong>${r.score}/100</strong></td>
+      <td>${chip}</td>
+      <td style="font-size:12px;">${r.date}</td>
+      <td><button onclick="rePDF(${r.id})" style="background:var(--guinda);color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12px;">📄 PDF</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function rePDF(id){
+  const r=getRecords().find(x=>x.id===id);
+  if(!r){ showToast('Registro no encontrado'); return; }
+  participantData={...r};
+  showToast('Generando PDF...');
+  setTimeout(generatePDF, 200);
+}
+
+function exportCSV(){
+  const recs=getRecords();
+  if(!recs.length){ showToast('Sin datos'); return; }
+  const hdr=['Nombre','Departamento','Inocuidad','Correo','Calificación','Correctas','Total','Resultado','Fecha'];
+  const rows=recs.map(r=>[r.nombre,r.dept,r.inocuidad,r.email,r.score,r.correct,r.total,r.passed?'Aprobado':'Reprobado',r.date].map(v=>`"${v}"`).join(','));
+  const csv=[hdr.join(','),...rows].join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='Evaluados_ProveedoresSGIA.csv';
+  a.click();
+  showToast('CSV descargado');
+}
+
+function clearAll(){
+  if(!confirm('¿Eliminar TODOS los registros? Esta acción no se puede deshacer.')) return;
+  localStorage.removeItem('sgia_eval_prov');
+  renderDash();
+  showToast('Registros eliminados');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// Init
+renderDash();
+</script>
+</body>
+</html>
